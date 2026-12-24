@@ -6,7 +6,17 @@ import qm_functional_nonfunctional from './qm_functional_nonfunctional.js';
 import code_quality_solid from './code_quality_solid.js';
 import project_risk_management from './project_risk_management.js';
 import transactions_concurrency from './transactions_concurrency.js';
+import sa_evaluation_frameworks from './sa_evaluation_frameworks.js';
+import sa_quality_attributes from './sa_quality_attributes.js';
+import sa_overview_views from './sa_overview_views.js';
+import ds_rpc_messaging from './ds_rpc_messaging.js';
+import ds_soa_web_services from './ds_soa_web_services.js';
+import ds_cloud_microservices from './ds_cloud_microservices.js';
+import ds_components_formats from './ds_components_formats.js';
+import qm_testing_basics from './qm_testing_basics.js';
+import qm_stlc_automation from './qm_stlc_automation.js';
+import qm_tdd_trends from './qm_tdd_trends.js';
 
 export const LKBS = Object.fromEntries(
-  [sa_tactics, sa_patterns_styles, qm_functional_nonfunctional, code_quality_solid, project_risk_management, transactions_concurrency].map((k) => [k.topic, k])
+  [sa_tactics, sa_patterns_styles, qm_functional_nonfunctional, code_quality_solid, project_risk_management, transactions_concurrency, sa_evaluation_frameworks, sa_quality_attributes, sa_overview_views, ds_rpc_messaging, ds_soa_web_services, ds_cloud_microservices, ds_components_formats, qm_testing_basics, qm_stlc_automation, qm_tdd_trends].map((k) => [k.topic, k])
 );

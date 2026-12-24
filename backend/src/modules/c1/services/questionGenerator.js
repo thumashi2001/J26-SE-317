@@ -200,7 +200,7 @@ export function generateItem({ lkb, concept, form, level, rng }) {
     // Guard against a test-wise giveaway: if the right answer is the one longest option, mostly rebuild with other distractors.
     const lens = q.options.map((o) => o.length), mx = Math.max(...lens);
     const giveaway = form !== 'select_all' && lens[q.correct[0]] === mx && lens.filter((l) => l === mx).length === 1;
-    if (giveaway && tries < 29 && rng() < 0.7) continue;
+    if (giveaway && tries < 29 && rng() < 0.95) continue;
     return q;
   }
   throw new Error(`Could not build a valid ${form} question for ${concept.id}`);

@@ -8,7 +8,8 @@ import { TOPICS } from '../src/modules/c1/data/content/index.js';
 import { generateItem, nextItem, recordAnswer, validate, formsFor, makeRng } from '../src/modules/c1/services/questionGenerator.js';
 
 const W = (s) => new Set(String(s).toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter((w) => w.length > 3));
-const ov = (a, b) => { const A = W(a), B = W(b); let n = 0; for (const w of A) if (B.has(w)) n++; return A.size ? n / A.size : 0; };
+// Names with no word longer than 3 letters (GET, PUT, TLS) are looked for as exact text.
+const ov = (a, b) => { const A = W(a), B = W(b); if (!A.size) return String(b).toLowerCase().includes(String(a).toLowerCase()) ? 1 : 0; let n = 0; for (const w of A) if (B.has(w)) n++; return n / A.size; };
 const report = [];
 
 for (const lkb of Object.values(LKBS)) {
