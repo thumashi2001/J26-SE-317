@@ -26,6 +26,8 @@ export default {
   lectures: 'L08',
   nounAny: 'tactic',
   classifyStem: 'Which quality attribute does the tactic "{name}" support?',
+  // concepts whose name is a plural noun, so the explanations say "are" and not "is"
+  pluralIds: ['transactions', 'exceptions', 'builtin_monitors'],
   categories: cats,
   concepts: [
     // availability

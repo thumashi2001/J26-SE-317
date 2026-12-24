@@ -14,6 +14,8 @@ export default {
   module: 'SE3070',
   lectures: 'L03',
   nounAny: 'one',
+  // concepts whose name is a plural noun, so the explanations say "are" and not "is"
+  pluralIds: ['message_chains', 'data_clumps'],
   categories: cats,
   concepts: [
     c('srp', 'Single Responsibility Principle', 'solid', null, 'A class should have one reason to change, which means high cohesion.', 'p0,p1,p2'),

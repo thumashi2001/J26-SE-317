@@ -17,6 +17,8 @@ export default {
   module: 'SEPQM',
   lectures: 'L03',
   nounAny: 'test',
+  // concepts whose name is a plural noun, so the explanations say "are" and not "is"
+  pluralIds: [],
   categories: cats,
   concepts: [
     c('unit', 'Unit testing', 'functional', null, 'It checks individual subprograms, classes or procedures, and it makes debugging easier.', 'p0,p6,d0'),

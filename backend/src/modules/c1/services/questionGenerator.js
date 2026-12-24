@@ -56,6 +56,11 @@ const cat = (lkb, c) => lkb.categories[c.category];
 const members = (lkb, key) => lkb.concepts.filter((c) => c.category === key);
 const groupNote = (c) => (c.group && c.group !== c.name.toLowerCase() ? ` (${c.group})` : '');
 const isA = (lkb, c) => `${cat(lkb, c).article} ${cat(lkb, c).label}`;
+const isPlural = (lkb, c) => (lkb.pluralIds || []).includes(c.id);
+// "X is a tactic" or, for a plural name, "X are tactics"
+const beA = (lkb, c) => (isPlural(lkb, c) ? `are ${cat(lkb, c).plural}` : `is ${isA(lkb, c)}`);
+// "A, B and C"
+const andList = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
 // How look-alike is concept `d` to the correct concept `t`? Higher = harder distractor.
 // Same category is the strongest signal, then same group, then similar wording and length.
@@ -97,7 +102,7 @@ function formClassify(rng, lkb, target, level) {
   return {
     text: lkb.classifyStem.replace('{name}', target.name),
     options: chosen.map((k) => lkb.categories[k].name), correct: [chosen.indexOf(target.category)],
-    why: `${target.name} is ${isA(lkb, target)}${groupNote(target)}.`,
+    why: `${target.name} ${beA(lkb, target)}${groupNote(target)}.`,
     used: [target.id],
   };
 }
@@ -111,7 +116,7 @@ function formDescribe(rng, lkb, target, level) {
   return {
     text: `Which ${noun} is described here? ${target.desc}`,
     options: options.map((o) => o.name), correct: [options.indexOf(target)],
-    why: `${target.desc} This is ${target.name} (${cat(lkb, target).label}${target.group && target.group !== target.name.toLowerCase() ? ', ' + target.group : ''}).`,
+    why: `${target.desc} ${isPlural(lkb, target) ? 'These are' : 'This is'} ${target.name} (${cat(lkb, target).label}${target.group && target.group !== target.name.toLowerCase() ? ', ' + target.group : ''}).`,
     used: [target.id, ...d.map((x) => x.id)],
   };
 }
@@ -127,7 +132,7 @@ function formOddOneOut(rng, lkb, target, level) {
   return {
     text: `Which of these is NOT ${c.article} ${c.label}?`,
     options: options.map((o) => o.name), correct: [options.indexOf(target)],
-    why: `${target.name} is ${isA(lkb, target)}. The other three are ${c.plural}.`,
+    why: `${target.name} ${beA(lkb, target)}. The other three are ${c.plural}.`,
     used: [target.id, ...mates.map((m) => m.id)],
   };
 }
@@ -144,10 +149,13 @@ function formSelectAll(rng, lkb, target, level) {
   return {
     text: `Which of these are ${c.plural}? Select all that apply.`,
     options: options.map((o) => o.name), correct: options.map((o, i) => (o.category === target.category ? i : -1)).filter((i) => i >= 0),
-    why: `${right.map((r) => r.name).join(', ')} ${right.length > 1 ? 'are' : 'is'} ${right.length > 1 ? c.plural : isA(lkb, target)}. ${wrong.map((w) => `${w.name} is ${isA(lkb, w)}`).join('. ')}.`,
+    why: `${andList(right.map((r) => r.name))} ${right.length > 1 || isPlural(lkb, target) ? `are ${c.plural}` : `is ${isA(lkb, target)}`}. ${wrong.map((w) => `${w.name} ${beA(lkb, w)}`).join('. ')}.`,
     used: [...right, ...wrong].map((x) => x.id),
   };
 }
+
+// "A", "A and B", "A, B and C"
+const joinNames = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 
 const BUILD = { classify: formClassify, describe: formDescribe, odd_one_out: formOddOneOut, select_all: formSelectAll };
 
