@@ -72,6 +72,7 @@ lecture knowledge base (`backend/src/modules/c1/data/lkb/`). Other topics still 
 | Y3S1 | SE3080 | project_risk_management, project_integration_scope, project_quality_management, communication_stakeholders |
 | Y3S1 | SE3060 | transactions_concurrency, object_relational_db, file_organization_indexing, xml_databases, nosql_big_data |
 | Y3S1 | SE3050 UX | ux_foundations_process, user_research_synthesis, structuring_prototyping, visual_design_accessibility, ux_testing_heuristics, devices_trends_teams |
+| Y3S1 | SE3040 Application Frameworks | af_best_practices_git, af_javascript_node, af_rest_express, af_mongodb, af_react, af_framework_selection |
 | both | all other topics | not yet. Topics about calculations, scenarios and processes have few separate concepts, so the authored bank is used |
 
 If generating ever fails for a topic, the quiz falls back to the authored bank, so a student always gets a quiz.

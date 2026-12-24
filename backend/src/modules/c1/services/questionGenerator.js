@@ -158,7 +158,8 @@ function formSelectAll(rng, lkb, target, level) {
   const mates = shuffle(rng, selectAllPool(lkb, target).filter((c) => c.id !== target.id));
   const nRight = Math.min(level === 'Hard' ? 3 : 2, mates.length + 1);
   const right = [target, ...mates.slice(0, nRight - 1)];
-  const wrongPool = distractConcepts(rng, lkb, target, level === 'Easy' ? 'Easy' : 'Hard', 60, right.map((r) => r.id)).filter((d) => d.category !== target.category);
+  const stemText = `Which of these are ${cat(lkb, target).plural}? Select all that apply.`;
+  const wrongPool = distractConcepts(rng, lkb, target, level === 'Easy' ? 'Easy' : 'Hard', 60, right.map((r) => r.id)).filter((d) => d.category !== target.category && !mentions(stemText, d.name));
   const wrong = wrongPool.slice(0, 4 - right.length);
   const options = shuffle(rng, [...right, ...wrong]);
   const c = cat(lkb, target);
