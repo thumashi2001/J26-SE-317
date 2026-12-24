@@ -191,9 +191,11 @@ export async function startSession(db, studentId, topic) {
   const entry = state.mastery[topic];
   if (!entry) throw httpError(404, `Unknown topic: ${topic}`);
 
-  const lkb = lkbFor(topic);
-  const count = lkb ? QUESTIONS_PER_SESSION : await seedTopic(db, topic);
-  if (count === 0) throw httpError(404, 'There are no practice questions for this topic yet');
+  let lkb = lkbFor(topic);
+  // The authored bank is always seeded, so a topic can fall back to it if generating ever fails.
+  const bankCount = await seedTopic(db, topic);
+  if (!lkb && bankCount === 0) throw httpError(404, 'There are no practice questions for this topic yet');
+  const count = lkb ? QUESTIONS_PER_SESSION : bankCount;
 
   const past = await db.collection('practice_sessions').find({ student_id: studentId, topic }).toArray();
 
@@ -220,16 +222,24 @@ export async function startSession(db, studentId, topic) {
   let items, mix;
   if (lkb) {
     // Questions are built now from the lecture knowledge base, for this student.
-    const gen = await generateSession(db, lkb, { sessionId, level, past, studentId, count });
-    mix = mixFor(level, count);
-    items = gen.items.map((g) => ({ ...g, order: shuffle([0, 1, 2, 3]), answered: false }));
-  } else {
+    try {
+      const gen = await generateSession(db, lkb, { sessionId, level, past, studentId, count });
+      mix = mixFor(level, count);
+      items = gen.items.map((g) => ({ ...g, order: shuffle([0, 1, 2, 3]), answered: false }));
+    } catch (err) {
+      // Never leave a student without a quiz: use the authored bank instead.
+      console.warn(`C1 question generation failed for ${topic}, using the authored bank: ${err.message}`);
+      lkb = null;
+    }
+  }
+  if (!lkb) {
     // Authored bank: pick the questions this student has seen least recently, then match them to his level.
     const lastSeen = {};
     for (const s of past) for (const i of s.items) lastSeen[i.question_id] = Math.max(lastSeen[i.question_id] || 0, new Date(s.started_at).getTime());
+    if (bankCount === 0) throw httpError(404, 'There are no practice questions for this topic yet');
     const written = PRACTICE_QUESTIONS[bankTopic(topic)] || [];
     const pool = written.map((q, i) => ({ id: questionId(topic, i), q, lastSeen: lastSeen[questionId(topic, i)] || 0 }));
-    mix = mixFor(level, Math.min(QUESTIONS_PER_SESSION, count));
+    mix = mixFor(level, Math.min(QUESTIONS_PER_SESSION, bankCount));
     items = shuffle(pickQuestions(pool, mix)).map((c) => ({
       question_id: c.id,
       difficulty: c.difficulty,

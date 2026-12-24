@@ -16,7 +16,15 @@ import ds_components_formats from './ds_components_formats.js';
 import qm_testing_basics from './qm_testing_basics.js';
 import qm_stlc_automation from './qm_stlc_automation.js';
 import qm_tdd_trends from './qm_tdd_trends.js';
+import interaction_functional_design from './interaction_functional_design.js';
+import refactoring_best_practices from './refactoring_best_practices.js';
+import unit_integration_testing from './unit_integration_testing.js';
+import debugging_profiling_config from './debugging_profiling_config.js';
+import project_integration_scope from './project_integration_scope.js';
+import project_quality_management from './project_quality_management.js';
+import communication_stakeholders from './communication_stakeholders.js';
+import object_relational_db from './object_relational_db.js';
 
 export const LKBS = Object.fromEntries(
-  [sa_tactics, sa_patterns_styles, qm_functional_nonfunctional, code_quality_solid, project_risk_management, transactions_concurrency, sa_evaluation_frameworks, sa_quality_attributes, sa_overview_views, ds_rpc_messaging, ds_soa_web_services, ds_cloud_microservices, ds_components_formats, qm_testing_basics, qm_stlc_automation, qm_tdd_trends].map((k) => [k.topic, k])
+  [sa_tactics, sa_patterns_styles, qm_functional_nonfunctional, code_quality_solid, project_risk_management, transactions_concurrency, sa_evaluation_frameworks, sa_quality_attributes, sa_overview_views, ds_rpc_messaging, ds_soa_web_services, ds_cloud_microservices, ds_components_formats, qm_testing_basics, qm_stlc_automation, qm_tdd_trends, interaction_functional_design, refactoring_best_practices, unit_integration_testing, debugging_profiling_config, project_integration_scope, project_quality_management, communication_stakeholders, object_relational_db].map((k) => [k.topic, k])
 );
