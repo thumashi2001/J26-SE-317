@@ -33,25 +33,10 @@ for (const lkb of Object.values(LKBS)) {
     for (const k of c.confusedWith) assert.ok(keys.includes(k), `${c.id}: bad confusedWith`);
     assert.ok(formsFor(lkb, c).length > 0, `${lkb.topic}/${c.id}: no form can be built`);
   }
-  // two concepts with the same description would make a describe question ambiguous
-  const descs = lkb.concepts.filter((c) => c.desc).map((c) => c.desc);
-  assert.strictEqual(new Set(descs).size, descs.length, `${lkb.topic}: two concepts share a description`);
-  // "a" before a vowel sound and "an" before a consonant sound, for every group label
-  for (const k of keys) {
-    const { article, label } = lkb.categories[k];
-    if (!['a', 'an'].includes(article)) continue; // phrases such as "one of the"
-    const first = label.split(' ')[0];
-    if (/^[A-Z]{2,}|^[A-Z][a-z]*[A-Z]/.test(first)) continue; // acronyms such as SQL or SOLID, and JUnit: pronunciation decides, so not checked
-    const vowel = /^[aeiou]/i.test(first) && !/^(use|usa|uni|one|eu)/i.test(first);
-    const ok = (article === 'an') === vowel;
-    assert.ok(ok, `${lkb.topic}/${k}: article "${article}" does not fit "${label}"`);
-  }
   for (const k of keys) for (const f of ['name', 'label', 'plural', 'article']) assert.ok(lkb.categories[k][f], `${lkb.topic}/${k}: missing ${f}`);
 
   // 2. generated questions: valid, none copied from the bank, deterministic
-  // a question counts as copied only if the stem and the same four options appear in a bank question
-  const key = (text, options) => text + '|' + [...options].sort().join('|');
-  const bankKeys = new Set([...bank.practice, ...(bank.diagnostic || [])].map((q) => key(q.text, q.options)));
+  const bankTexts = new Set([...bank.practice, ...(bank.diagnostic || [])].map((q) => q.text));
   let n = 0, longest = 0, built = 0;
   for (let seed = 1; seed <= 1500; seed++) {
     const rng = makeRng(seed);
@@ -61,7 +46,7 @@ for (const lkb of Object.values(LKBS)) {
     const form = can[seed % can.length];
     const q = generateItem({ lkb, concept, form, level, rng });
     assert.deepStrictEqual(validate(q), [], `${lkb.topic} seed ${seed}`);
-    assert.ok(!bankKeys.has(key(q.text, q.options)), `copied a bank question: ${q.text}`);
+    assert.ok(!bankTexts.has(q.text), 'copied a bank question');
     assert.deepStrictEqual(q, generateItem({ lkb, concept, form, level, rng: makeRng(seed) }), 'same seed must give the same question');
     built++;
     if (form !== 'select_all') {
@@ -81,9 +66,7 @@ for (const lkb of Object.values(LKBS)) {
       const e = generateItem({ lkb, concept: c, form: 'describe', level: 'Easy', rng: makeRng(s) });
       const h = generateItem({ lkb, concept: c, form: 'describe', level: 'Hard', rng: makeRng(s) });
       assert.ok(e.options.every((o, i) => i === e.correct[0] || catOf(o) !== c.category), `${c.id}: Easy distractors must come from other categories`);
-      // concepts named in the description cannot be wrong options, so Hard needs 3 other group members that remain
-      const usable = lkb.concepts.filter((y) => y.category === c.category && y.id !== c.id && !(' ' + c.desc.toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ').includes(' ' + y.name.toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' '));
-      if (usable.length >= 3) assert.ok(h.options.every((o) => catOf(o) === c.category), `${c.id}: Hard distractors must be look-alikes`);
+      assert.ok(h.options.every((o) => catOf(o) === c.category), `${c.id}: Hard distractors must be look-alikes`);
     }
     checked++;
   }

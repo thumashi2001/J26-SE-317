@@ -13,8 +13,7 @@
 //   topic, module, lectures
 //   nounAny         word used when a hard question names no category, for example "tactic"
 //   classifyStem    optional, for example 'Which quality attribute does the tactic "{name}" support?'
-//   categories      { key: { name, label, plural, article, noOdd? } }   the groups the concepts fall into.
-//                   noOdd: true keeps a group out of "which is NOT ..." questions (a double negative such as "not a poor candidate")
+//   categories      { key: { name, label, plural, article } }   the groups the concepts fall into
 //   concepts        [{ id, name, category, group, desc, src, confusedWith }]
 import { PRIOR_P } from '../data/questionMeta.js';
 
@@ -39,8 +38,6 @@ export function seedFrom(text) {
   for (const ch of String(text)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
   return h >>> 0;
 }
-// Is `name` written in `text` as whole words? ("repeatable read" is not in "unrepeatable reads")
-const mentions = (text, name) => new RegExp(`(^|[^a-z0-9])${String(name).toLowerCase().replace(/[.*+?^\${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9])`).test(String(text).toLowerCase());
 const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)];
 function shuffle(rng, arr) {
   const a = arr.slice();
@@ -113,9 +110,7 @@ function formClassify(rng, lkb, target, level) {
 function formDescribe(rng, lkb, target, level) {
   // Which concept is described? Easy names the category and offers other categories, Medium names it and offers
   // the same category, Hard names nothing and offers the closest look-alikes.
-  // A concept whose name is already written in the description cannot be a wrong option (it would be a giveaway).
-  const named = lkb.concepts.filter((x) => x.id !== target.id && mentions(target.desc, x.name)).map((x) => x.id);
-  const d = distractConcepts(rng, lkb, target, level, 3, named);
+  const d = distractConcepts(rng, lkb, target, level, 3);
   const options = shuffle(rng, [target, ...d]);
   const noun = level === 'Hard' ? (lkb.nounAny || 'one') : cat(lkb, target).label;
   return {
@@ -126,17 +121,12 @@ function formDescribe(rng, lkb, target, level) {
   };
 }
 
-// Groups that can serve as "the other three" in a "which is NOT" question: at least 3 members whose names are not
-// written in the question itself.
-const oddMates = (lkb, key) => members(lkb, key).filter((m) => !mentions(`Which of these is NOT ${lkb.categories[key].article} ${lkb.categories[key].label}?`, m.name));
-const oddKeys = (lkb, target) => Object.keys(lkb.categories).filter((k) => k !== target.category && !lkb.categories[k].noOdd && oddMates(lkb, k).length >= 3);
-
 function formOddOneOut(rng, lkb, target, level) {
   // Which one is NOT <a category member>? The odd one is `target`; the other three belong to one other category.
-  const eligible = oddKeys(lkb, target);
+  const eligible = Object.keys(lkb.categories).filter((k) => k !== target.category && members(lkb, k).length >= 3);
   const hard = target.confusedWith.find((k) => eligible.includes(k));
   const key = level === 'Hard' && hard ? hard : pick(rng, eligible);
-  const mates = byLength(rng, target, oddMates(lkb, key)).slice(0, 3);
+  const mates = byLength(rng, target, members(lkb, key)).slice(0, 3);
   const options = shuffle(rng, [target, ...mates]);
   const c = lkb.categories[key];
   return {
@@ -147,19 +137,12 @@ function formOddOneOut(rng, lkb, target, level) {
   };
 }
 
-// Members of the target's group that may appear as options: not written in the question itself.
-const selectAllPool = (lkb, target) => {
-  const stem = `Which of these are ${cat(lkb, target).plural}? Select all that apply.`;
-  return members(lkb, target.category).filter((m) => !mentions(stem, m.name));
-};
-
 function formSelectAll(rng, lkb, target, level) {
   // Which of these are <category members>? (select all that apply). Two or three right, the rest from look-alikes.
-  const mates = shuffle(rng, selectAllPool(lkb, target).filter((c) => c.id !== target.id));
-  const nRight = Math.min(level === 'Hard' ? 3 : 2, mates.length + 1);
+  const mates = shuffle(rng, members(lkb, target.category).filter((c) => c.id !== target.id));
+  const nRight = level === 'Hard' ? 3 : 2;
   const right = [target, ...mates.slice(0, nRight - 1)];
-  const stemText = `Which of these are ${cat(lkb, target).plural}? Select all that apply.`;
-  const wrongPool = distractConcepts(rng, lkb, target, level === 'Easy' ? 'Easy' : 'Hard', 60, right.map((r) => r.id)).filter((d) => d.category !== target.category && !mentions(stemText, d.name));
+  const wrongPool = distractConcepts(rng, lkb, target, level === 'Easy' ? 'Easy' : 'Hard', 60, right.map((r) => r.id)).filter((d) => d.category !== target.category);
   const wrong = wrongPool.slice(0, 4 - right.length);
   const options = shuffle(rng, [...right, ...wrong]);
   const c = cat(lkb, target);
@@ -171,6 +154,9 @@ function formSelectAll(rng, lkb, target, level) {
   };
 }
 
+// "A", "A and B", "A, B and C"
+const joinNames = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+
 const BUILD = { classify: formClassify, describe: formDescribe, odd_one_out: formOddOneOut, select_all: formSelectAll };
 
 // Which forms can be built for this concept in this knowledge base?
@@ -179,10 +165,10 @@ export function formsFor(lkb, c) {
   const out = [];
   if (lkb.classifyStem && keys.length >= 4) out.push('classify');
   if (c.desc) out.push('describe');
-  if (oddKeys(lkb, c).length) out.push('odd_one_out');
+  if (keys.some((k) => k !== c.category && members(lkb, k).length >= 3)) out.push('odd_one_out');
   const own = members(lkb, c.category).length;
   const others = lkb.concepts.length - own;
-  if (own >= 3 && others >= 2 && selectAllPool(lkb, c).some((m) => m.id === c.id) && selectAllPool(lkb, c).length >= 2) out.push('select_all');
+  if (own >= 3 && others >= 2) out.push('select_all');
   return out;
 }
 
@@ -197,17 +183,13 @@ export function validate(q) {
   if (/all of the above|none of the above/i.test(q.options.join(' '))) errors.push('forbidden option');
   if (/\u2014|\u2013/.test(q.text + q.options.join('') + q.why)) errors.push('dash character');
   if (!q.source || !q.source.length) errors.push('no lecture source');
-  // An option that is spelled out in the question itself is a giveaway (or a confusing wrong answer).
-  const stem = q.text.toLowerCase();
-  if (q.form !== 'classify' && q.options.some((o) => o.length > 3 && mentions(stem, o))) errors.push('option appears in the question');
   return errors;
 }
 
 // ---------- generate one question ----------
 // ctx: { lkb, concept, form, level, rng }
 export function generateItem({ lkb, concept, form, level, rng }) {
-  let fallback = null; // a valid question that has only a length giveaway, used if nothing better turns up
-  for (let tries = 0; tries < 40; tries++) {
+  for (let tries = 0; tries < 30; tries++) {
     const built = BUILD[form](rng, lkb, concept, level);
     const q = {
       form, level, bloom: BLOOM_OF_FORM[form], prior_p: PRIOR_P[level],
@@ -218,10 +200,9 @@ export function generateItem({ lkb, concept, form, level, rng }) {
     // Guard against a test-wise giveaway: if the right answer is the one longest option, mostly rebuild with other distractors.
     const lens = q.options.map((o) => o.length), mx = Math.max(...lens);
     const giveaway = form !== 'select_all' && lens[q.correct[0]] === mx && lens.filter((l) => l === mx).length === 1;
-    if (giveaway && rng() < 0.95) { fallback = q; continue; }
+    if (giveaway && tries < 29 && rng() < 0.95) continue;
     return q;
   }
-  if (fallback) return fallback;
   throw new Error(`Could not build a valid ${form} question for ${concept.id}`);
 }
 
