@@ -46,3 +46,14 @@
 .pred-bar { height: 10px; border-radius: 6px; background: var(--track); overflow: hidden; margin-bottom: 8px; }
 .pred-bar span { display: block; height: 100%; border-radius: 6px; background: var(--c); transition: width 0.6s; }
 @media (max-width: 560px) { .pred-card { grid-template-columns: 1fr; justify-items: start; } }
+
+/* Learned memory half-life card */
+.rev-card { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; margin-top: 16px; --c: var(--primary); }
+.rev-card.due { --c: var(--weak); }
+.rev-card.fresh { --c: var(--strong); }
+.rev-num { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; align-content: center; background: color-mix(in srgb, var(--c) 14%, var(--panel)); border: 3px solid var(--c); text-align: center; }
+.rev-num strong { font-family: var(--font-head); font-size: 1.9rem; color: var(--text); line-height: 1; }
+.rev-num span { font-size: 0.8rem; color: var(--muted); }
+.rev-text h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.rev-text p { margin: 0 0 8px; }
+@media (max-width: 560px) { .rev-card { grid-template-columns: 1fr; justify-items: start; } }

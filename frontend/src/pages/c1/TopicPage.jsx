@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { getHistory, getInsights, getPlan, getPrediction } from '../../services/c1Api.js';
+import { getHistory, getInsights, getPlan, getPrediction, getReviewTiming } from '../../services/c1Api.js';
 import { prettyTopic, scoreBand, topicModule, topicLectures } from '../../utils/topics.js';
 import ScoreChart from '../../components/charts/ScoreChart.jsx';
 import WhatIfPanel from '../../components/WhatIfPanel.jsx';
@@ -14,6 +14,14 @@ const minutesText = (sec) => (sec < 60 ? `${Math.round(sec)} s` : sec < 3600 ? `
 const BAND_TEXT = { weak: 'Just starting', fair: 'Getting there', strong: 'Strong' };
 const RING = 2 * Math.PI * 52;
 const DOTS = { low: 1, medium: 2, high: 3 };
+const daysText = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
+// What the learned memory half-life means for this topic right now.
+function reviewText(r) {
+  if (r.status === 'due') return `About ${r.remembered}% of this topic is still in your memory. It is time to review it now.`;
+  if (r.status === 'soon') return `You still remember about ${r.remembered}%. Review it in about ${daysText(Math.max(1, Math.round(r.reviewInDays)))}.`;
+  if (r.status === 'fresh') return `You still remember about ${r.remembered}%. The next review is in about ${daysText(Math.round(r.reviewInDays))}.`;
+  return 'Your memory of this topic is holding steady.';
+}
 const PRED_TEXT = { likely: 'You will probably get the next question right.', unsure: 'It could go either way. A little practice would help.', unlikely: 'You will probably get the next question wrong. Practise this topic.' };
 
 // One dot per answer (capped), filled for correct answers.
@@ -49,6 +57,7 @@ export default function TopicPage() {
   const [info, setInfo] = useState(null); // estimated score now, confidence and the reasons
   const [examDate, setExamDate] = useState(null);
   const [pred, setPred] = useState(null); // chance of a correct answer from the trained model
+  const [review, setReview] = useState(null); // memory half-life and review timing from the trained model
 
   useEffect(() => {
     let alive = true;
@@ -70,6 +79,10 @@ export default function TopicPage() {
     setPred(null);
     getPrediction(user.student_id)
       .then((d) => alive && setPred((d.topics || {})[topic] || null))
+      .catch(() => {}); // hidden when the AI service is not running
+    setReview(null);
+    getReviewTiming(user.student_id)
+      .then((d) => alive && setReview((d.topics || {})[topic] || null))
       .catch(() => {}); // hidden when the AI service is not running
     getPlan(user.student_id)
       .then((p) => {
@@ -168,6 +181,17 @@ export default function TopicPage() {
             <p>{PRED_TEXT[pred.band]}</p>
             <div className="pred-bar" aria-hidden="true"><span style={{ width: `${pred.chance}%` }} /></div>
             <p className="muted small">Predicted by a trained machine learning model (gradient boosting) from your answers, your speed, your hints and the days since you last practised. It was trained on simulated students, so treat it as a guide. It is not the same as your score above: the score is how much you know, this is the chance on one question, where a lucky guess can also be right.</p>
+          </div>
+        </section>
+      )}
+
+      {review && (
+        <section className={`panel rev-card ${review.status}`} aria-labelledby="rev-title">
+          <div className="rev-num" aria-hidden="true"><strong>{review.halfLifeDays}</strong><span>days</span></div>
+          <div className="rev-text">
+            <h2 id="rev-title">How fast you forget this topic</h2>
+            <p>{reviewText(review)}</p>
+            <p className="muted small">Your memory of this topic fades by half about every {review.halfLifeDays} days. A trained model (half-life regression) learns this from your answers, how often you practised and how you answer. Each practice session makes it last longer. It was trained on simulated students, so treat it as a guide. Your study plan uses its own rule and does not depend on this card.</p>
           </div>
         </section>
       )}

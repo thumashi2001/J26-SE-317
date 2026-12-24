@@ -47,3 +47,6 @@ export const getLevel = (studentId) => api(`/c1/level/${encodeURIComponent(stude
 // TRAINED MODEL (gradient boosting). Asks the backend for the chance of a correct answer on each topic the
 // student has practised. The backend then asks the Python AI service, which runs the model saved from train_compare.py.
 export const getPrediction = (studentId) => api(`/c1/predict/${encodeURIComponent(studentId)}`);
+
+// Trained model (half-life regression): how fast the student forgets each practised topic, and when to review it.
+export const getReviewTiming = (studentId) => api(`/c1/review/${encodeURIComponent(studentId)}`);

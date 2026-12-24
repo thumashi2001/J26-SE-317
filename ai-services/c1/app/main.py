@@ -11,6 +11,7 @@ from services.forgetting.decay import apply_decay
 from services.risk.predictor import predict_risk
 from services.forecast.simulator import forecast
 from ml.service import predict_correct
+from ml.forgetting_service import review_timing
 
 app = FastAPI(title="C1 Cognitive Digital Twin - AI service")
 
@@ -39,6 +40,7 @@ class RiskEvent(BaseModel):
     correct: bool
     hint_used: bool = False
     time_sec: float = 30
+    tab_leaves: int = 0           # times the student left the page during this answer (behaviour signal)
 
 
 class RiskRequest(BaseModel):
@@ -118,3 +120,16 @@ def twin_predict_correct(req: PredictRequest):
     """Trained gradient boosting model: chance of a correct answer on each topic the student has practised."""
     evs = [e.model_dump() if hasattr(e, "model_dump") else e.dict() for e in req.events]
     return {"model": "gradient_boosting", "topics": predict_correct(evs, req.as_of_day)}
+
+
+# TRAINED MODEL endpoint (forgetting half-life). Calls ml/forgetting_service.py, which loads models/forgetting_halflife.json
+# (saved by train_forgetting.py). Same request as /twin/predict-correct.
+@app.post("/twin/review-timing")
+def twin_review_timing(req: PredictRequest):
+    """Learned memory half-life for each practised topic, and when to review it."""
+    evs = [e.model_dump() if hasattr(e, "model_dump") else e.dict() for e in req.events]
+    try:
+        topics = review_timing(evs, req.as_of_day)
+    except FileNotFoundError:
+        topics = {}   # model file missing: the study plan keeps using its own rule
+    return {"model": "half_life_regression", "topics": topics}

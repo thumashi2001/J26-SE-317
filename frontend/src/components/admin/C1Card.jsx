@@ -45,6 +45,7 @@ export default function C1Card({ data, error, active = null }) {
 
   const riskTotal = RISK.reduce((a, r) => a + (data.risk[r.key] || 0), 0);
   const m = data.model;
+  const others = data.otherModels || [];
   return (
     <section className="panel c1a" aria-labelledby="c1a-title">
       <div className="c1a-head">
@@ -133,6 +134,22 @@ export default function C1Card({ data, error, active = null }) {
           </div>
         )}
       </div>
+
+      {others.length > 0 && (
+        <div className="c1a-others">
+          <h4>Other trained models in use</h4>
+          <ul>
+            {others.map((o) => (
+              <li key={o.name}>
+                <div className="o-head"><strong>{o.name}</strong><span>{o.job}</span></div>
+                <div className="o-score"><b>{o.score}</b><small>{o.measure}</small></div>
+                <div className="o-base"><span>{o.baselineName}</span><b>{o.baseline}</b></div>
+                <div className="o-where">Shown in: {o.where}</div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

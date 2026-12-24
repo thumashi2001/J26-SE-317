@@ -98,7 +98,7 @@ export default function ClassInsights() {
                   <Avatar name={p.name} size={36} />
                   <span className="who"><strong>{p.name}</strong><em>{p.semester}</em><em className={`rk ${p.risk === 'High' ? 'high' : 'mid'}`}>{p.risk} risk</em></span>
                   <span className="num">level {p.level}%</span>
-                  <span className="last">{p.weakest ? `weakest: ${prettyTopic(p.weakest)}` : ''}<br />{p.lastActive ? `last active ${when(p.lastActive)}` : 'no practice yet'}</span>
+                  <span className="last">{p.weakest ? `weakest: ${prettyTopic(p.weakest)}` : ''}<br />{p.lastActive ? `last active ${when(p.lastActive)}` : 'no practice yet'}{p.reason && <><br /><span className="why" title="Biggest driver of this student's risk, from the exam-risk model">why: {p.reason}</span></>}</span>
                 </li>
               ))}
             </ol>

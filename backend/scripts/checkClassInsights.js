@@ -13,7 +13,7 @@ const students = [
 ];
 const states = [
   { student_id: 'A', diagnostic_completed: true, risk_level: 'Medium', mastery: { t1: m(45), t2: m(50) } },
-  { student_id: 'B', diagnostic_completed: true, risk_level: 'High', mastery: { t1: m(20), t2: m(30) } },
+  { student_id: 'B', diagnostic_completed: true, risk_level: 'High', risk_top_driver: 'behaviour', mastery: { t1: m(20), t2: m(30) } },
   { student_id: 'C', diagnostic_completed: true, risk_level: 'Low', mastery: { t1: m(90, 3), t2: m(80, 3) } },
   { student_id: 'D', diagnostic_completed: false, risk_level: null, mastery: {} },
 ];
@@ -27,7 +27,10 @@ assert.deepStrictEqual(c.risk, { Low: 1, Medium: 1, High: 1 });
 assert.strictEqual(c.notRated, 0);
 assert.deepStrictEqual(c.needAttention.map((p) => p.name), ['Ben', 'Ann']); // High first, Low and not tested left out
 assert.strictEqual(c.needAttention[0].lastActive, ago(2).toISOString()); // latest answer
+assert.deepStrictEqual(c.heatmap.rows.map((r) => [r.name, r.risk]).sort(), [['Ann', 'Medium'], ['Ben', 'High'], ['Cat', 'Low']].map(([n, k]) => [n, k === 'Low' ? null : k]).sort()); // risk tag only for Medium and High
 assert.strictEqual(c.needAttention[0].weakest, 't1');
+assert.strictEqual(c.needAttention[0].reason, 'Answers show guessing, rushing or leaving the page'); // from the risk model's top driver
+assert.strictEqual(c.needAttention[1].reason, null); // no driver stored yet
 assert.strictEqual(c.needAttention[1].lastActive, ago(30).toISOString());
 assert.ok(!JSON.stringify(c).includes('student_id') && !JSON.stringify(c).includes('"A"'), 'no student IDs in the class view');
 

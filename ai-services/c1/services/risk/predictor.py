@@ -1,50 +1,67 @@
-"""Risk prediction for Component 1. Uses the trained model; falls back to a rule if it is missing."""
-import math
+"""Exam-risk prediction for Component 1.
+
+Uses the trained random forest (ml/models/risk_rf.joblib, made by ml/train_risk.py). If that file is missing
+or fails to load, it falls back to the old rule (1 - overall accuracy), so the app keeps working.
+
+The reply also says WHY: for each feature group (mastery, engagement, behaviour) it shows how much that group
+pushes this student's risk up or down compared with a typical student. That is what the lecturer sees.
+"""
+import sys
 from pathlib import Path
+
 import joblib
+import numpy as np
 import pandas as pd
 
-MODEL_PATH = Path(__file__).resolve().parents[2] / "models" / "risk_model.joblib"
-FLOOR, TAU = 0.35, 14.0
-LOW_BELOW, HIGH_FROM = 0.25, 0.50   # probability cut-offs: tune these when real data exists
+C1_ROOT = Path(__file__).resolve().parents[2]
+if str(C1_ROOT) not in sys.path:
+    sys.path.insert(0, str(C1_ROOT))
+
+from ml.risk_features import risk_features  # noqa: E402  (shared with the training script)
+
+MODEL_PATH = C1_ROOT / "ml" / "models" / "risk_rf.joblib"
+LOW_BELOW, HIGH_FROM = 0.25, 0.50   # probability cut-offs (also saved in the model file)
 
 try:
     _bundle = joblib.load(MODEL_PATH)
-    _model, _features = _bundle["model"], _bundle["features"]
 except Exception:
-    _model, _features = None, None
+    _bundle = None
 
 
-def compute_features(events, as_of_day):
-    """events: list of dicts with day, topic, correct, hint_used, time_sec."""
-    d = pd.DataFrame([e for e in events if e["day"] <= as_of_day])
-    if d.empty:
-        return {"acc_overall": 0, "n_answers": 0, "hint_rate": 0, "mean_time": 0, "trend": 0,
-                "days_since_active": as_of_day, "active_days": 0, "topics_covered": 0,
-                "decayed_mastery": 0}
-    d["correct"] = d["correct"].astype(int)
-    d["hint_used"] = d["hint_used"].astype(int)
-    h1, h2 = d[d.day <= 21], d[d.day > 21]
-    acc = d.correct.mean()
-    trend = (h2.correct.mean() if len(h2) else acc) - (h1.correct.mean() if len(h1) else acc)
-    est = []
-    for _, t in d.groupby("topic"):
-        gap = as_of_day - t.day.max()
-        est.append(((t.correct.sum() + 1) / (len(t) + 2)) * (FLOOR + (1 - FLOOR) * math.exp(-gap / TAU)))
-    return {"acc_overall": acc, "n_answers": len(d), "hint_rate": d.hint_used.mean(),
-            "mean_time": d.time_sec.mean(), "trend": trend,
-            "days_since_active": as_of_day - d.day.max(), "active_days": d.day.nunique(),
-            "topics_covered": d.topic.nunique(), "decayed_mastery": sum(est) / len(est)}
+def _forest_probability(rows):
+    """Calibrated chance (0 to 1) of an exam score under 40, one value per row."""
+    raw = _bundle["model"].predict_proba(rows[_bundle["features"]])[:, 1]
+    z = np.log(np.clip(raw, 1e-3, 1 - 1e-3) / (1 - np.clip(raw, 1e-3, 1 - 1e-3))).reshape(-1, 1)
+    return _bundle["calibrator"].predict_proba(z)[:, 1]
+
+
+def _drivers(feats, prob):
+    """Change in risk when one whole group is replaced by the typical (median) student. Positive = pushes risk up."""
+    base = pd.DataFrame([feats])
+    out = {}
+    for g, cols in _bundle["groups"].items():
+        alt = base.copy()
+        for c in cols:
+            alt[c] = _bundle["medians"][c]
+        out[g] = round(float(prob - _forest_probability(alt)[0]), 3)
+    return out
+
+
+def level_for(prob):
+    return "Low" if prob < LOW_BELOW else ("High" if prob >= HIGH_FROM else "Medium")
 
 
 def predict_risk(events, as_of_day):
-    feats = compute_features(events, as_of_day)
-    if _model is not None:
-        prob = float(_model.predict_proba(pd.DataFrame([feats])[_features])[0, 1])
-        source = "gradient_boosting"
+    feats = risk_features(events, as_of_day)
+    if _bundle is not None:
+        prob = float(_forest_probability(pd.DataFrame([feats]))[0])
+        drivers = _drivers(feats, prob)
+        source = "random_forest"
     else:
         prob = 1 - feats["acc_overall"]
+        drivers = {}
         source = "rule_fallback"
-    level = "Low" if prob < LOW_BELOW else ("High" if prob >= HIGH_FROM else "Medium")
-    return {"risk_probability": round(prob, 3), "risk_level": level, "model": source,
+    top = max(drivers, key=drivers.get) if drivers and max(drivers.values()) > 0.02 else None
+    return {"risk_probability": round(prob, 3), "risk_level": level_for(prob), "model": source,
+            "drivers": drivers, "top_driver": top,
             "features": {k: round(float(v), 3) for k, v in feats.items()}}

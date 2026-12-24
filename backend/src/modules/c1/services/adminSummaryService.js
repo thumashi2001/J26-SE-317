@@ -60,6 +60,41 @@ export function modelInfo(file = RESULTS) {
   }
 }
 
+// The other two trained models (exam risk and forgetting half-life), read from the same training report.
+// Empty list when the report has no such section yet. Kept separate from modelInfo so that stays unchanged.
+export function otherModels(file = RESULTS) {
+  try {
+    const r = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const round = (x) => Math.round(x * 1000) / 1000;
+    const out = [];
+    if (r.risk) {
+      out.push({
+        name: 'Random forest',
+        job: 'Exam risk: which students may score under 40',
+        measure: 'AUC',
+        score: round(r.risk.models.random_forest.auc),
+        baselineName: 'Old rule',
+        baseline: round(r.risk.models.rule_baseline.auc),
+        where: 'Lecturer class insights',
+      });
+    }
+    if (r.forgetting) {
+      out.push({
+        name: 'Half-life regression',
+        job: 'Forgetting: how fast each topic fades and when to review',
+        measure: 'Log loss, lower is better',
+        score: round(r.forgetting.models.learned_half_life.logloss),
+        baselineName: 'Fixed rule',
+        baseline: round(r.forgetting.models.app_rule_fixed_stability.logloss),
+        where: 'Student topic page',
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 // Is the Python AI service answering? (a short timeout, never throws)
 export async function aiStatus(aiUrl, fetchFn = fetch) {
   try {
@@ -113,5 +148,5 @@ export async function getSummary(db, aiUrl, now = new Date()) {
     db.collection('learning_events').find({ type: 'quiz_answer' }, { projection: { student_id: 1, timestamp: 1 } }).toArray(),
     db.collection('practice_sessions').countDocuments({}),
   ]);
-  return { ...summarise({ studentCount, states, events, sessionCount, now }), model: modelInfo(), aiService: await aiStatus(aiUrl) };
+  return { ...summarise({ studentCount, states, events, sessionCount, now }), model: modelInfo(), otherModels: otherModels(), aiService: await aiStatus(aiUrl) };
 }

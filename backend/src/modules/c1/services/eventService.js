@@ -75,6 +75,7 @@ export async function recordEvent(db, input, aiUrl) {
       correct: !!e.correct,
       hint_used: !!e.hint_used,
       time_sec: e.time_sec ?? 30,
+      tab_leaves: Number(e.tab_leaves) || 0, // behaviour signal used by the exam-risk model
     }));
   const risk = await callAi(aiUrl, '/risk/predict', {
     student_id: studentId,
@@ -131,6 +132,9 @@ export async function recordEvent(db, input, aiUrl) {
   // 5. save the twin
   state.risk_level = risk.risk_level;
   state.risk_probability = risk.risk_probability;
+  // why the model rates the student this way (mastery, engagement or behaviour), shown to the lecturer
+  state.risk_model = risk.model || null;
+  state.risk_top_driver = risk.top_driver || null;
   state.updated_at = when;
   await db.collection('mastery_state').replaceOne({ student_id: studentId }, state, { upsert: true });
   await recordSnapshot(db, {

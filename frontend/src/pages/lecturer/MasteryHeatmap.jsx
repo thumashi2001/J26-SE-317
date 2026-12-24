@@ -112,6 +112,7 @@ export default function MasteryHeatmap({ heatmap }) {
               <tr key={`${r.name}-${i}`} className={hover && hover.r === i ? 'on' : ''}>
                 <th className="hm-name">
                   <span className="hm-who">{r.name}</span>
+                  {r.risk && <i className={`hm-risk ${r.risk === 'High' ? 'high' : 'mid'}`} title={`${r.risk} exam risk (trained model)`}>{r.risk === 'High' ? 'H' : 'M'}</i>}
                   <b style={{ background: heatColour(r.average) }}>{r.average}</b>
                 </th>
                 {topics.map((t, c) => (
