@@ -21,11 +21,11 @@ export const SAMPLE_CLASS = {
     { topic: 'project_quality_management', average: 51 },
   ],
   needAttention: [
-    { name: 'Sample Student A', semester: 'Y3S1', risk: 'High', reason: 'Low scores across topics', level: 22, weakest: 'schedule_cost_management', lastActive: day(9) },
-    { name: 'Sample Student B', semester: 'Y3S1', risk: 'High', level: 27, weakest: 'project_risk_management', lastActive: day(6) },
-    { name: 'Sample Student C', semester: 'Y3S2', risk: 'High', reason: 'Answers show guessing, rushing or leaving the page', level: 29, weakest: 'unit_integration_testing', lastActive: day(4) },
-    { name: 'Sample Student D', semester: 'Y3S1', risk: 'High', level: 33, weakest: 'code_quality_solid', lastActive: day(3) },
-    { name: 'Sample Student E', semester: 'Y3S1', risk: 'Medium', reason: 'Practises rarely or has not practised lately', level: 41, weakest: 'schedule_cost_management', lastActive: day(2) },
-    { name: 'Sample Student F', semester: 'Y3S2', risk: 'Medium', level: 44, weakest: 'project_quality_management', lastActive: day(1) },
+    { name: 'Sample Student A', email: 'student.a@example.com', semester: 'Y3S1', risk: 'High', reason: 'Low scores across topics', reasonKey: 'mastery', level: 22, weakest: 'schedule_cost_management', lastActive: day(9) },
+    { name: 'Sample Student B', email: 'student.b@example.com', semester: 'Y3S1', risk: 'High', level: 27, weakest: 'project_risk_management', lastActive: day(6) },
+    { name: 'Sample Student C', email: 'student.c@example.com', semester: 'Y3S2', risk: 'High', reason: 'Answers show guessing, rushing or leaving the page', reasonKey: 'behaviour', level: 29, weakest: 'unit_integration_testing', lastActive: day(4) },
+    { name: 'Sample Student D', email: 'student.d@example.com', semester: 'Y3S1', risk: 'High', level: 33, weakest: 'code_quality_solid', lastActive: day(3) },
+    { name: 'Sample Student E', email: 'student.e@example.com', semester: 'Y3S1', risk: 'Medium', reason: 'Practises rarely or has not practised lately', reasonKey: 'engagement', level: 41, weakest: 'schedule_cost_management', lastActive: day(2) },
+    { name: 'Sample Student F', email: 'student.f@example.com', semester: 'Y3S2', risk: 'Medium', level: 44, weakest: 'project_quality_management', lastActive: day(1) },
   ],
 };

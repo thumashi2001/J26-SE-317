@@ -1,0 +1,58 @@
+.nh-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+.nh-head h4 { margin: 0 0 2px; }
+.nh-head p { margin: 0; }
+
+.nh-tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--line); }
+.nh-tabs button { border: 0; background: transparent; color: var(--text-2); font: inherit; font-size: 0.85rem; padding: 5px 12px; border-radius: 999px; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.nh-tabs button span { margin-left: 4px; font-weight: 700; opacity: 0.7; }
+.nh-tabs button:hover { background: var(--info-bg); }
+.nh-tabs button.on { background: var(--primary); color: #fff; }
+.nh-tabs button:focus-visible, .nh-copy:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.nh-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+
+.nh-card { --accent: var(--red-ink); --accent-bg: var(--red-bg); --accent-soft: var(--red-soft); --accent-line: var(--red-line);
+  display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; border: 1px solid var(--line);
+  position: relative; overflow: hidden; background: var(--surface, #fff); box-shadow: 0 1px 2px rgba(10, 22, 36, 0.05);
+  transition: transform 0.15s, box-shadow 0.15s; }
+.nh-card.mid { --accent: var(--amber-ink); --accent-bg: var(--amber-bg); --accent-soft: var(--amber-soft); --accent-line: var(--amber-line); }
+.nh-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--accent); }
+.nh-card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(10, 22, 36, 0.1); }
+
+.nh-top { display: flex; align-items: center; gap: 12px; }
+.nh-av { position: relative; flex: none; display: inline-flex; }
+.nh-av > :first-child { box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 4px var(--accent-line); border-radius: 50%; }
+.nh-av b { position: absolute; z-index: 1; left: -7px; top: -7px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.7rem; }
+.nh-id { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.nh-id strong { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nh-sem { font-style: normal; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--info-bg); color: var(--primary); }
+.nh-pill { flex: none; font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); }
+
+.nh-meter-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.82rem; color: var(--text-2); margin-bottom: 5px; }
+.nh-meter-row b { font-size: 1.15rem; color: var(--accent); }
+.nh-track { height: 8px; border-radius: 999px; background: var(--track, #e8eef4); overflow: hidden; }
+.nh-track i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-line)); }
+
+.nh-facts { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nh-facts div { padding: 8px 10px; border-radius: 10px; background: var(--surface-soft); border: 1px solid var(--line); min-width: 0; }
+.nh-facts dt { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); opacity: 0.8; margin-bottom: 2px; }
+.nh-facts dd { margin: 0; font-size: 0.86rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.nh-facts small { font-weight: 500; color: var(--text-2); }
+.nh-facts small.old { color: var(--red-ink); font-weight: 700; }
+
+.nh-why { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--accent-bg); color: var(--accent); font-size: 0.84rem; line-height: 1.35; }
+.nh-why svg { flex: none; margin-top: 1px; }
+
+.nh-act { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: var(--accent-soft); border: 1px dashed var(--accent-line); }
+.nh-act strong { font-size: 0.9rem; }
+.nh-act p { margin: 3px 0 0; font-size: 0.82rem; color: var(--text-2); line-height: 1.4; }
+.nh-mail { font-size: 0.78rem; color: var(--text-2); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nh-mail:hover { color: var(--primary); text-decoration: underline; }
+.nh-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.nh-warn { color: var(--red-ink); font-size: 0.78rem; }
+.nh-copy { display: inline-block; text-decoration: none; border: 1px solid var(--primary); background: transparent; color: var(--primary); font: inherit; font-size: 0.82rem; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer; line-height: 1.2; transition: background 0.15s, color 0.15s; }
+.nh-copy:hover, .nh-copy.solid { background: var(--primary); color: #fff; }
+.nh-copy.solid:hover { filter: brightness(1.08); }
+
+@media (max-width: 420px) { .nh-id strong { white-space: normal; } .nh-facts { grid-template-columns: 1fr; } .nh-top { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { .nh-card, .nh-card:hover { transition: none; transform: none; } }

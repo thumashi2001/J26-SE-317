@@ -7,7 +7,7 @@ const ago = (d) => new Date(now.getTime() - d * 86400000);
 const m = (score, sessions = 1, days = 0) => ({ score, practice_sessions: sessions, last_practiced: ago(days) });
 const students = [
   { student_id: 'A', name: 'Ann', semester: 'Y3S1' },
-  { student_id: 'B', name: 'Ben', semester: 'Y3S2' },
+  { student_id: 'B', name: 'Ben', semester: 'Y3S2', email: 'ben@example.com' },
   { student_id: 'C', name: 'Cat', semester: 'Y3S1' },
   { student_id: 'D', name: 'Dan', semester: 'Y3S1' },
 ];
@@ -27,6 +27,9 @@ assert.deepStrictEqual(c.risk, { Low: 1, Medium: 1, High: 1 });
 assert.strictEqual(c.notRated, 0);
 assert.deepStrictEqual(c.needAttention.map((p) => p.name), ['Ben', 'Ann']); // High first, Low and not tested left out
 assert.strictEqual(c.needAttention[0].lastActive, ago(2).toISOString()); // latest answer
+assert.strictEqual(c.needAttention[0].email, 'ben@example.com'); // lecturer can contact the student
+assert.strictEqual(c.needAttention[1].email, null);
+assert.ok(!JSON.stringify(c).includes('password'));
 assert.deepStrictEqual(c.heatmap.rows.map((r) => [r.name, r.risk]).sort(), [['Ann', 'Medium'], ['Ben', 'High'], ['Cat', 'Low']].map(([n, k]) => [n, k === 'Low' ? null : k]).sort()); // risk tag only for Medium and High
 assert.strictEqual(c.needAttention[0].weakest, 't1');
 assert.strictEqual(c.needAttention[0].reason, 'Answers show guessing, rushing or leaving the page'); // from the risk model's top driver
