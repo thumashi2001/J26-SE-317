@@ -83,3 +83,14 @@
 @keyframes mmgrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (max-width: 760px) { .c1a .c1a-model { grid-template-columns: 1fr; padding: 20px; } .mm-row { grid-template-columns: minmax(0, 7rem) 1fr 2.6rem; } }
 @media (prefers-reduced-motion: reduce) { .ad-orb, .ad-live i, .mm-tag i, .mm-track i { animation: none; } .c1a .c1a-tile { transition: none; } }
+
+/* The other two trained models (exam risk, forgetting half-life) */
+.c1a-others { margin-top: 18px; }
+.c1a-others h4 { margin: 0 0 10px; }
+.c1a-others ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.c1a-others li { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 6px; }
+.c1a-others .o-head strong { display: block; }
+.c1a-others .o-head span, .c1a-others .o-where, .c1a-others .o-base span, .c1a-others small { font-size: 0.82rem; color: var(--text-2); }
+.c1a-others .o-score { display: flex; align-items: baseline; gap: 8px; }
+.c1a-others .o-score b { font-family: var(--font-head); font-size: 1.6rem; }
+.c1a-others .o-base { display: flex; justify-content: space-between; font-size: 0.85rem; }

@@ -40,3 +40,6 @@
 .hm-avg th.hm-name { border-bottom: 0; color: var(--text-2); }
 .hm .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 640px) { .hm-scale { width: 100%; } }
+.hm-name .hm-risk { display: inline-block; margin-left: 4px; width: 15px; height: 15px; border-radius: 50%; font-style: normal; font-size: 0.62rem; font-weight: 700; line-height: 15px; text-align: center; color: #fff; vertical-align: middle; }
+.hm-name .hm-risk.high { background: var(--weak); }
+.hm-name .hm-risk.mid { background: var(--fair); }

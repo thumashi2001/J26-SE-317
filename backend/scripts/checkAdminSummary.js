@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { summarise, activeFrom, modelInfo, aiStatus } from '../src/modules/c1/services/adminSummaryService.js';
+import { summarise, activeFrom, modelInfo, otherModels, aiStatus } from '../src/modules/c1/services/adminSummaryService.js';
 
 const now = new Date('2026-10-13T10:00:00Z');
 const ago = (d) => new Date(now.getTime() - d * 86400000);
@@ -46,6 +46,17 @@ assert.strictEqual(modelInfo('/no/such/file.json'), null);
 const f = path.join(os.tmpdir(), 'res.json');
 fs.writeFileSync(f, JSON.stringify({ next_answer: { gbm: { auc: 0.65662 }, rule_twin: { auc: 0.59997 } } }));
 assert.deepStrictEqual(modelInfo(f), { name: 'Gradient boosting', measure: 'AUC on students it had not seen', score: 0.657, ruleBasedScore: 0.6, trainedOn: 'synthetic students' });
+
+// the other two models come from the same report; missing sections give an empty list
+assert.deepStrictEqual(otherModels('/no/such/file.json'), []);
+assert.deepStrictEqual(otherModels(f), []);
+const f2 = path.join(os.tmpdir(), 'res2.json');
+fs.writeFileSync(f2, JSON.stringify({
+  risk: { models: { random_forest: { auc: 0.92141 }, rule_baseline: { auc: 0.86941 } } },
+  forgetting: { models: { learned_half_life: { logloss: 0.66524 }, app_rule_fixed_stability: { logloss: 0.66851 } } },
+}));
+const others = otherModels(f2);
+assert.deepStrictEqual(others.map((o) => [o.name, o.score, o.baseline]), [['Random forest', 0.921, 0.869], ['Half-life regression', 0.665, 0.669]]);
 
 assert.strictEqual(await aiStatus('http://x', async () => ({ ok: true })), 'online');
 assert.strictEqual(await aiStatus('http://x', async () => { throw new Error('down'); }), 'offline');

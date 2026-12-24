@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getClassInsights } from '../../services/lecturerApi.js';
 import { prettyTopic } from '../../utils/topics.js';
-import Avatar from '../../components/ui/Avatar.jsx';
 import MasteryHeatmap from './MasteryHeatmap.jsx';
+import NeedsHelpList from './NeedsHelpList.jsx';
 import '../../components/admin/c1card.css';
 import './classinsights.css';
 
@@ -13,7 +13,6 @@ const RISK = [
   { key: 'High', text: 'High risk', cls: 'high' },
   { key: 'none', text: 'Not rated yet (no practice answers)', cls: 'none' },
 ];
-const when = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 // Component 1 view for lecturers: how the class is learning and who needs help.
 export default function ClassInsights() {
@@ -88,21 +87,7 @@ export default function ClassInsights() {
             </div>
           </div>
 
-          <div className="ci-attn">
-            <h4>Students who may need help ({data.needAttention.length})</h4>
-            {data.needAttention.length === 0 && <p className="muted small">No student is marked at risk right now.</p>}
-            <ol className="c1a-people">
-              {data.needAttention.map((p, i) => (
-                <li key={`${p.name}-${i}`}>
-                  <span className="no">{i + 1}</span>
-                  <Avatar name={p.name} size={36} />
-                  <span className="who"><strong>{p.name}</strong><em>{p.semester}</em><em className={`rk ${p.risk === 'High' ? 'high' : 'mid'}`}>{p.risk} risk</em></span>
-                  <span className="num">level {p.level}%</span>
-                  <span className="last">{p.weakest ? `weakest: ${prettyTopic(p.weakest)}` : ''}<br />{p.lastActive ? `last active ${when(p.lastActive)}` : 'no practice yet'}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
+          <NeedsHelpList people={data.needAttention} />
 
           <MasteryHeatmap heatmap={data.heatmap} />
         </section>

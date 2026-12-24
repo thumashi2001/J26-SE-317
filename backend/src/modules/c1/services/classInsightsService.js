@@ -7,6 +7,12 @@ import { decay } from './planService.js';
 // Names are shown so a lecturer can follow up. Student IDs never leave this file.
 const MAX_LISTED = 8;
 const RANK = { High: 0, Medium: 1 };
+// Plain-language reason for a risk rating, from the exam-risk model's biggest driver.
+const REASON = {
+  mastery: 'Low scores across topics',
+  engagement: 'Practises rarely or has not practised lately',
+  behaviour: 'Answers show guessing, rushing or leaving the page',
+};
 const MAX_HEATMAP_ROWS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -29,7 +35,7 @@ export function buildHeatmap({ students, states, now = new Date() }) {
       sum += scores[t];
       n += 1;
     }
-    return { name: info[s.student_id].name || 'Student', average: n ? Math.round(sum / n) : 0, scores };
+    return { name: info[s.student_id].name || 'Student', risk: RANK[s.risk_level] !== undefined ? s.risk_level : null, average: n ? Math.round(sum / n) : 0, scores };
   });
   rows.sort((a, b) => a.average - b.average);
   const topicAverage = Object.fromEntries(
@@ -59,7 +65,10 @@ export function buildClass({ students, states, events, now = new Date() }) {
       return {
         name: info[s.student_id].name || 'Student',
         semester: info[s.student_id].semester || null,
+        email: info[s.student_id].email || null,
         risk: s.risk_level,
+        reason: REASON[s.risk_top_driver] || null,
+        reasonKey: REASON[s.risk_top_driver] ? s.risk_top_driver : null,
         level: lv.score,
         weakest: lv.weakest,
         lastActive: lastSeen[s.student_id] ? new Date(lastSeen[s.student_id]).toISOString() : null,
@@ -87,7 +96,7 @@ export function buildClass({ students, states, events, now = new Date() }) {
 
 export async function getClass(db, now = new Date()) {
   const [students, states, events] = await Promise.all([
-    db.collection('students').find({}, { projection: { student_id: 1, name: 1, semester: 1 } }).toArray(),
+    db.collection('students').find({}, { projection: { student_id: 1, name: 1, semester: 1, email: 1 } }).toArray(),
     db.collection('mastery_state').find({}).toArray(),
     db.collection('learning_events').find({ type: 'quiz_answer' }, { projection: { student_id: 1, timestamp: 1 } }).toArray(),
   ]);

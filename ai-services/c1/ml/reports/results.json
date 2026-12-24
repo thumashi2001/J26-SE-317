@@ -543,5 +543,257 @@
  "gbm_config": [
   0.04,
   8
- ]
+ ],
+ "risk": {
+  "task": "predict a final exam score under 40 from the answers given so far",
+  "at_risk_below": 40.0,
+  "snapshot_every_days": 7,
+  "data": {
+   "train": {
+    "rows": 2105,
+    "students": 360,
+    "at_risk_students": 62
+   },
+   "val": {
+    "rows": 699,
+    "students": 120,
+    "at_risk_students": 26
+   },
+   "test": {
+    "rows": 679,
+    "students": 120,
+    "at_risk_students": 25
+   }
+  },
+  "seed": 7,
+  "random_forest_settings": {
+   "max_depth": null,
+   "leaf": 5,
+   "max_features": "sqrt"
+  },
+  "models": {
+   "rule_baseline": {
+    "auc": 0.8693545087207815
+   },
+   "logistic": {
+    "auc": 0.9294281622423406,
+    "ap": 0.8170418994170965,
+    "logloss": 0.2871990931941441,
+    "brier": 0.08939540274912516
+   },
+   "random_forest": {
+    "auc": 0.9214362436704004,
+    "ap": 0.7888151812718828,
+    "logloss": 0.2764720767698409,
+    "brier": 0.089295738401458
+   },
+   "random_forest_uncalibrated": {
+    "auc": 0.9214362436704004,
+    "ap": 0.7888151812718828,
+    "logloss": 0.2971676625209021,
+    "brier": 0.09529003752711404
+   },
+   "gradient_boosting_reference": {
+    "auc": 0.8870006649276252,
+    "ap": 0.738748449471546,
+    "logloss": 0.3445622073169809,
+    "brier": 0.1055046745859646
+   }
+  },
+  "by_week": {
+   "1": {
+    "rf_auc": 0.8627368421052631,
+    "rule_auc": 0.8134736842105263,
+    "students": 120
+   },
+   "2": {
+    "rf_auc": 0.8785224676313785,
+    "rule_auc": 0.8332063975628332,
+    "students": 120
+   },
+   "3": {
+    "rf_auc": 0.9119945633707102,
+    "rule_auc": 0.8883792048929664,
+    "students": 113
+   },
+   "4": {
+    "rf_auc": 0.9571150097465887,
+    "rule_auc": 0.895224171539961,
+    "students": 86
+   },
+   "5": {
+    "rf_auc": 0.9406593406593406,
+    "rule_auc": 0.9201465201465201,
+    "students": 66
+   },
+   "6": {
+    "rf_auc": 0.9667774086378736,
+    "rule_auc": 0.8931339977851606,
+    "students": 42
+   }
+  },
+  "ablation": {
+   "mastery only": 0.877896271290471,
+   "mastery + engagement": 0.8910797401667434,
+   "all three groups (shipped)": 0.9214362436704004
+  },
+  "group_importance_auc_drop": {
+   "mastery": 0.21861413738427699,
+   "engagement": 0.04933379366784303,
+   "behaviour": 0.07637333128740217
+  },
+  "levels_on_test": {
+   "Low": {
+    "students": 442,
+    "at_risk_share": 0.042986425339366516
+   },
+   "Medium": {
+    "students": 109,
+    "at_risk_share": 0.3119266055045872
+   },
+   "High": {
+    "students": 128,
+    "at_risk_share": 0.734375
+   }
+  },
+  "at_high": {
+   "precision_at_high": 0.734375,
+   "recall_at_high": 0.6394557823129252,
+   "recall_at_medium_or_high": 0.8707482993197279
+  },
+  "confidence": {
+   "auc_95": {
+    "rf": [
+     0.8731211819973763,
+     0.9562774436264617
+    ],
+    "logistic": [
+     0.8887656180656525,
+     0.9647188440693859
+    ],
+    "rule": [
+     0.8140090076875083,
+     0.9286679677882085
+    ],
+    "rf_no_behaviour": [
+     0.8378345106015783,
+     0.9355273905273777
+    ]
+   },
+   "rf_minus_logistic_95": [
+    -0.036175015018837,
+    0.013695511861660544
+   ],
+   "rf_minus_rule_95": [
+    -7.290410301088025e-05,
+    0.10212725131071979
+   ],
+   "behaviour_adds_95": [
+    -0.0062211412284291405,
+    0.06538511802464016
+   ]
+  },
+  "logistic_C": 0.3,
+  "note": "Trained and tested on simulated students. The simulator decides who fails, so these scores show the pipeline works, not how real students would behave."
+ },
+ "forgetting": {
+  "task": "predict whether the first answer of a quiz is right, after a gap, using a learned memory half-life",
+  "examples": {
+   "train": 5450,
+   "val": 1881,
+   "test": 1653,
+   "test_students": 120
+  },
+  "models": {
+   "learned_half_life": {
+    "logloss": 0.665238642136788,
+    "auc": 0.587322015831582,
+    "brier": 0.23631135125828312
+   },
+   "one_shared_half_life": {
+    "logloss": 0.6679049138798158,
+    "auc": 0.5751924439626195,
+    "brier": 0.2375398295591566
+   },
+   "app_rule_fixed_stability": {
+    "logloss": 0.6684733899863979,
+    "auc": 0.5718401942911824,
+    "brier": 0.23784236441075793
+   },
+   "no_forgetting": {
+    "logloss": 0.6677990472200926,
+    "auc": 0.5737154251936553,
+    "brier": 0.23745945624541734
+   }
+  },
+  "log_loss_gain_of_learned_95": {
+   "over_app_rule": [
+    -4.988945166709266e-05,
+    0.006895034032941157
+   ],
+   "over_no_forgetting": [
+    -0.004207229793036555,
+    0.008877769730468261
+   ],
+   "over_one_shared_half_life": [
+    -0.0016679137932768871,
+    0.007578399323393383
+   ]
+  },
+  "learned": {
+   "typical_half_life_days": 2.2191943414320106,
+   "half_life_percentiles_days": {
+    "p10": 1.2405581002044614,
+    "p50": 2.826738987933152,
+    "p90": 12.652724824352774
+   },
+   "app_rule_half_life_median_days": 9.704060527839234,
+   "guess": 0.1,
+   "keep": 0.5372971984102602,
+   "half_life_weights": {
+    "log_sessions": 1.815,
+    "stu_acc_c": 0.751,
+    "topic_prior_c": 0.204,
+    "stu_fast_c": -2.58,
+    "stu_hint_c": -0.162
+   },
+   "ability_weights": {
+    "level_c": 0.572,
+    "stu_acc_c": 1.816,
+    "topic_prior_c": 1.38,
+    "ema_c": 0.128,
+    "mod_acc_c": 0.348
+   }
+  },
+  "median_half_life_by_sessions": {
+   "0": 2.2370577735921815,
+   "1": 7.875896688100916,
+   "2": 15.646308232285623,
+   "3": 26.612034334040224,
+   "4": 44.330077964443525,
+   "5": 26.921112955417456
+  },
+  "log_loss_by_gap": {
+   "under 3 days": {
+    "examples": 185,
+    "learned": 0.6670843958884223,
+    "rule": 0.6790466555263251,
+    "none": 0.6831704936306848
+   },
+   "3 to 10 days": {
+    "examples": 467,
+    "learned": 0.672455160155968,
+    "rule": 0.6767421989022824,
+    "none": 0.6730165592168684
+   },
+   "10 days or more": {
+    "examples": 1001,
+    "learned": 0.6615307716482671,
+    "rule": 0.6626616138739058,
+    "none": 0.6625240265523068
+   }
+  },
+  "seed": 7,
+  "note": "Simulated students. The simulator forgets with a power-law curve while this model uses a half-life, so it is a different shape on purpose."
+ }
 }
