@@ -33,7 +33,7 @@ export function analyse(events, meta = {}) {
   const byStudent = new Map();
   const byQuestion = new Map();
   for (const e of [...events].sort((a, b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0))) {
-    if (!e.question_id || e.hint_used) continue;
+    if (!e.question_id || e.hint_used || String(e.question_id).startsWith('GQ-')) continue; // generated questions are one-off, each would have n=1
     const key = `${e.student_id}|${e.question_id}`;
     if (seen.has(key)) continue;
     seen.add(key);

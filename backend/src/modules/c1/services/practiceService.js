@@ -3,6 +3,9 @@ import { httpError } from './aiClient.js';
 import { recordEvent } from './eventService.js';
 import { PRACTICE_QUESTIONS, TIPS, TOPIC_ALIASES } from '../data/practiceQuestions.js';
 import { nextLevel, mixFor, pickQuestions } from './questionBuilder.js';
+import { LKBS } from '../data/lkb/index.js';
+import { nextItem, seedFrom } from './questionGenerator.js';
+import { getBehaviour } from './behaviourService.js';
 
 export const QUESTIONS_PER_SESSION = 7;
 const OPTIONS_PER_QUESTION = 4;
@@ -109,13 +112,87 @@ export function practiceTopics() {
   return [...Object.keys(PRACTICE_QUESTIONS), ...Object.keys(TOPIC_ALIASES).filter((k) => PRACTICE_QUESTIONS[TOPIC_ALIASES[k]])];
 }
 
+// ---------- generated questions (topics that have a lecture knowledge base) ----------
+const TIP_OF_FORM = { classify: 'concept', describe: 'concept', odd_one_out: 'not', select_all: 'multi' };
+const DAY = 24 * 3600 * 1000;
+
+// Topic keys that build their quiz from the lecture knowledge base. Other topics use the authored question bank.
+export const generatedTopics = () => Object.keys(LKBS);
+const lkbFor = (topic) => LKBS[bankTopic(topic)] || null;
+
+// What the twin knows about each concept: right and wrong counts and the last time it was asked,
+// read from this student's earlier finished answers in this topic.
+function conceptHistory(past) {
+  const evidence = {}, lastSeen = {};
+  for (const s of past) {
+    for (const i of s.items) {
+      if (!i.concept || !i.answered) continue;
+      const e = (evidence[i.concept] ||= { right: 0, wrong: 0 });
+      if (i.correct) e.right++; else e.wrong++;
+      lastSeen[i.concept] = Math.max(lastSeen[i.concept] || 0, new Date(s.started_at).getTime());
+    }
+  }
+  return { evidence, lastSeen };
+}
+
+// Behaviour flags from how the student has been answering (see behaviourService) and from hint use.
+async function behaviourFlags(db, studentId, past) {
+  let pattern = 'Not enough yet';
+  try { pattern = (await getBehaviour(db, studentId)).pattern; } catch { /* behaviour is optional */ }
+  const recent = past.flatMap((s) => s.items).filter((i) => i.answered).slice(-10);
+  const hintShare = recent.length >= 5 ? recent.filter((i) => i.hint_used).length / recent.length : 0;
+  return { guessing: pattern === 'Guessing' || pattern === 'Rushing', hintHeavy: hintShare >= 0.4, pattern };
+}
+
+// Build the questions of one quiz from the knowledge base and store them like bank questions, so the hint,
+// answer and feedback code works the same for generated and authored questions.
+async function generateSession(db, lkb, { sessionId, level, past, studentId, count }) {
+  const { evidence, lastSeen } = conceptHistory(past);
+  const behaviour = await behaviourFlags(db, studentId, past);
+  const due = Object.keys(lastSeen).filter((id) => Date.now() - lastSeen[id] > 7 * DAY);
+  const levels = shuffle(Object.entries(mixFor(level, count)).flatMap(([lv, n]) => Array(n).fill(lv)));
+  let state = { level, evidence, due, behaviour, recent: [] };
+  const items = [], usedTexts = new Set(), usedConcepts = [];
+  for (let k = 0; k < count; k++) {
+    // Try another seed if the same question text is already in this quiz (small knowledge bases repeat wording).
+    let item;
+    for (let attempt = 0; attempt < 25; attempt++) {
+      item = nextItem(lkb, { ...state, level: levels[k], last: null, recent: usedConcepts }, seedFrom(`${sessionId}:${k}:${attempt}`));
+      if (!usedTexts.has(item.text)) break;
+    }
+    usedTexts.add(item.text);
+    usedConcepts.push(item.concept);
+    const id = `GQ-${sessionId.slice(0, 8)}-${k + 1}`;
+    await db.collection('practice_bank').replaceOne(
+      { question_id: id },
+      {
+        question_id: id, topic: lkb.topic, question_text: item.text, options: item.options, correct: item.correct,
+        explanation: item.why, tip: TIP_OF_FORM[item.form], generated: true, concept: item.concept, form: item.form,
+        level: item.level, source: item.source, seed: item.seed, reason: item.reason, behaviour: behaviour.pattern,
+      },
+      { upsert: true }
+    );
+    items.push({ question_id: id, difficulty: item.level, concept: item.concept, form: item.form, reason: item.reason, generated: true });
+  }
+  return { items, behaviour };
+}
+
+const REASON_TEXT = {
+  weak: 'You got this idea wrong before.',
+  review: 'It is time to review this idea.',
+  coverage: 'This covers an idea you have not practised much.',
+  remedial: 'A fresh look at an idea you missed.',
+};
+export const reasonText = (r) => REASON_TEXT[r] || null;
+
 export async function startSession(db, studentId, topic) {
   const state = await db.collection('mastery_state').findOne({ student_id: studentId });
   if (!state || !state.diagnostic_completed) throw httpError(409, 'Complete the diagnostic test first');
   const entry = state.mastery[topic];
   if (!entry) throw httpError(404, `Unknown topic: ${topic}`);
 
-  const count = await seedTopic(db, topic);
+  const lkb = lkbFor(topic);
+  const count = lkb ? QUESTIONS_PER_SESSION : await seedTopic(db, topic);
   if (count === 0) throw httpError(404, 'There are no practice questions for this topic yet');
 
   const past = await db.collection('practice_sessions').find({ student_id: studentId, topic }).toArray();
@@ -134,25 +211,35 @@ export async function startSession(db, studentId, topic) {
     return sessionView(open, bank);
   }
 
-  // Pick the questions this student has seen least recently, then match them to his level.
-  const lastSeen = {};
-  for (const s of past) {
-    for (const i of s.items) {
-      lastSeen[i.question_id] = Math.max(lastSeen[i.question_id] || 0, new Date(s.started_at).getTime());
-    }
-  }
-  const written = PRACTICE_QUESTIONS[bankTopic(topic)] || [];
-  const pool = written.map((q, i) => ({ id: questionId(topic, i), q, lastSeen: lastSeen[questionId(topic, i)] || 0 }));
-
   // Level: from the twin's score for the topic, moved one step by the result of the last finished quiz.
   const finished = past.filter((s) => s.completed && !s.abandoned).sort((a, b) => new Date(b.started_at) - new Date(a.started_at));
   const lastRatio = finished[0] ? finished[0].items.filter((i) => i.correct).length / finished[0].items.length : undefined;
   const level = nextLevel(entry.score, lastRatio);
-  const mix = mixFor(level, Math.min(QUESTIONS_PER_SESSION, count));
-  const chosen = shuffle(pickQuestions(pool, mix));
+  const sessionId = randomUUID();
+
+  let items, mix;
+  if (lkb) {
+    // Questions are built now from the lecture knowledge base, for this student.
+    const gen = await generateSession(db, lkb, { sessionId, level, past, studentId, count });
+    mix = mixFor(level, count);
+    items = gen.items.map((g) => ({ ...g, order: shuffle([0, 1, 2, 3]), answered: false }));
+  } else {
+    // Authored bank: pick the questions this student has seen least recently, then match them to his level.
+    const lastSeen = {};
+    for (const s of past) for (const i of s.items) lastSeen[i.question_id] = Math.max(lastSeen[i.question_id] || 0, new Date(s.started_at).getTime());
+    const written = PRACTICE_QUESTIONS[bankTopic(topic)] || [];
+    const pool = written.map((q, i) => ({ id: questionId(topic, i), q, lastSeen: lastSeen[questionId(topic, i)] || 0 }));
+    mix = mixFor(level, Math.min(QUESTIONS_PER_SESSION, count));
+    items = shuffle(pickQuestions(pool, mix)).map((c) => ({
+      question_id: c.id,
+      difficulty: c.difficulty,
+      order: shuffle([0, 1, 2, 3].slice(0, OPTIONS_PER_QUESTION)), // order the options are shown in
+      answered: false,
+    }));
+  }
 
   const session = {
-    session_id: randomUUID(),
+    session_id: sessionId,
     student_id: studentId,
     topic,
     started_at: new Date(),
@@ -160,13 +247,9 @@ export async function startSession(db, studentId, topic) {
     score_now: entry.score,
     level,
     mix,
+    generated: !!lkb,
     completed: false,
-    items: chosen.map((c) => ({
-      question_id: c.id,
-      difficulty: c.difficulty,
-      order: shuffle([0, 1, 2, 3].slice(0, OPTIONS_PER_QUESTION)), // order the options are shown in
-      answered: false,
-    })),
+    items,
   };
   await db.collection('practice_sessions').insertOne(session);
   const bank = await loadBank(db, session.items.map((i) => i.question_id));
@@ -270,6 +353,9 @@ export async function answerQuestion(db, studentId, input, aiUrl) {
     correctLetters: letters(correctDisplay),
     explanation: q.explanation,
     tip: TIPS[q.tip] || TIPS.concept,
+    generated: !!q.generated,
+    source: q.generated ? q.source : null,
+    reason: q.generated ? reasonText(q.reason) : null,
     afterForgetting: result.afterForgetting,
     scoreAfter: result.scoreAfter,
     gainWeight: result.gainWeight,
