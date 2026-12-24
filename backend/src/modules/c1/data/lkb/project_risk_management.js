@@ -19,6 +19,8 @@ export default {
   lectures: 'W11',
   nounAny: 'one',
   classifyStem: 'Which group does "{name}" belong to?',
+  // concepts whose name is a plural noun, so the explanations say "are" and not "is"
+  pluralIds: ['decision_trees', 'standups', 'risk_burndown', 'retrospectives'],
   categories: cats,
   concepts: [
     c('avoid', 'Avoid', 'threat', null, null, 'p6'),

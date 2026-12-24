@@ -15,6 +15,8 @@ export default {
   module: 'SE3030',
   lectures: 'L09',
   nounAny: 'one',
+  // concepts whose name is a plural noun, so the explanations say "are" and not "is"
+  pluralIds: ['microservices'],
   categories: cats,
   concepts: [
     c('client_server', 'Client-server', 'style', null, 'A thin client, such as a browser, talks to a centralized server. The server is a single point of failure.', 'p1,p6'),

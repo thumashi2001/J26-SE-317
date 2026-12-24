@@ -17,6 +17,8 @@ export default {
   lectures: 'L07-L08',
   nounAny: 'one',
   classifyStem: 'Which group does "{name}" belong to?',
+  // concepts whose name is a plural noun, so the explanations say "are" and not "is"
+  pluralIds: [],
   categories: cats,
   concepts: [
     c('atomicity', 'Atomicity', 'acid', null, null, 'p0'),
