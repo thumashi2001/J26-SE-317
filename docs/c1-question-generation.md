@@ -63,14 +63,15 @@ once students have answered it.
 `practiceService.startSession` now builds the seven questions of a topic quiz with the generator when the topic has a
 lecture knowledge base (`backend/src/modules/c1/data/lkb/`). Other topics still pick from the authored bank.
 
-| Semester | Topic | Knowledge base |
+| Semester | Module | Topics with a knowledge base |
 |---|---|---|
-| Y3S2 | SE3030 sa_tactics, sa_patterns_styles | yes |
-| Y3S2 | SEPQM qm_functional_nonfunctional | yes |
-| Y3S1 | SE3070 code_quality_solid | yes |
-| Y3S1 | SE3080 project_risk_management | yes |
-| Y3S1 | SE3060 transactions_concurrency | yes |
-| both | all other topics | not yet (authored bank is used) |
+| Y3S2 | SE3030 Software Architecture | sa_tactics, sa_patterns_styles, sa_quality_attributes, sa_evaluation_frameworks, sa_overview_views |
+| Y3S2 | SE3020 Distributed Systems | ds_rpc_messaging, ds_soa_web_services, ds_cloud_microservices, ds_components_formats |
+| Y3S2 | SEPQM | qm_functional_nonfunctional, qm_testing_basics, qm_stlc_automation, qm_tdd_trends |
+| Y3S1 | SE3070 | code_quality_solid |
+| Y3S1 | SE3080 | project_risk_management |
+| Y3S1 | SE3060 | transactions_concurrency |
+| both | all other topics | not yet. Topics about calculations, scenarios and processes have few separate concepts, so the authored bank is used |
 
 Flow when the student starts a quiz:
 
