@@ -24,7 +24,16 @@ import project_integration_scope from './project_integration_scope.js';
 import project_quality_management from './project_quality_management.js';
 import communication_stakeholders from './communication_stakeholders.js';
 import object_relational_db from './object_relational_db.js';
+import ux_foundations_process from './ux_foundations_process.js';
+import user_research_synthesis from './user_research_synthesis.js';
+import structuring_prototyping from './structuring_prototyping.js';
+import visual_design_accessibility from './visual_design_accessibility.js';
+import ux_testing_heuristics from './ux_testing_heuristics.js';
+import devices_trends_teams from './devices_trends_teams.js';
+import file_organization_indexing from './file_organization_indexing.js';
+import xml_databases from './xml_databases.js';
+import nosql_big_data from './nosql_big_data.js';
 
 export const LKBS = Object.fromEntries(
-  [sa_tactics, sa_patterns_styles, qm_functional_nonfunctional, code_quality_solid, project_risk_management, transactions_concurrency, sa_evaluation_frameworks, sa_quality_attributes, sa_overview_views, ds_rpc_messaging, ds_soa_web_services, ds_cloud_microservices, ds_components_formats, qm_testing_basics, qm_stlc_automation, qm_tdd_trends, interaction_functional_design, refactoring_best_practices, unit_integration_testing, debugging_profiling_config, project_integration_scope, project_quality_management, communication_stakeholders, object_relational_db].map((k) => [k.topic, k])
+  [sa_tactics, sa_patterns_styles, qm_functional_nonfunctional, code_quality_solid, project_risk_management, transactions_concurrency, sa_evaluation_frameworks, sa_quality_attributes, sa_overview_views, ds_rpc_messaging, ds_soa_web_services, ds_cloud_microservices, ds_components_formats, qm_testing_basics, qm_stlc_automation, qm_tdd_trends, interaction_functional_design, refactoring_best_practices, unit_integration_testing, debugging_profiling_config, project_integration_scope, project_quality_management, communication_stakeholders, object_relational_db, ux_foundations_process, user_research_synthesis, structuring_prototyping, visual_design_accessibility, ux_testing_heuristics, devices_trends_teams, file_organization_indexing, xml_databases, nosql_big_data].map((k) => [k.topic, k])
 );

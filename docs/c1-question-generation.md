@@ -70,7 +70,8 @@ lecture knowledge base (`backend/src/modules/c1/data/lkb/`). Other topics still 
 | Y3S2 | SEPQM | qm_functional_nonfunctional, qm_testing_basics, qm_stlc_automation, qm_tdd_trends |
 | Y3S1 | SE3070 | code_quality_solid, interaction_functional_design, refactoring_best_practices, unit_integration_testing, debugging_profiling_config |
 | Y3S1 | SE3080 | project_risk_management, project_integration_scope, project_quality_management, communication_stakeholders |
-| Y3S1 | SE3060 | transactions_concurrency, object_relational_db |
+| Y3S1 | SE3060 | transactions_concurrency, object_relational_db, file_organization_indexing, xml_databases, nosql_big_data |
+| Y3S1 | SE3050 UX | ux_foundations_process, user_research_synthesis, structuring_prototyping, visual_design_accessibility, ux_testing_heuristics, devices_trends_teams |
 | both | all other topics | not yet. Topics about calculations, scenarios and processes have few separate concepts, so the authored bank is used |
 
 If generating ever fails for a topic, the quiz falls back to the authored bank, so a student always gets a quiz.
