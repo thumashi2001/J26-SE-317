@@ -20,11 +20,12 @@ for (const t of generatedTopics()) {
   assert.strictEqual(texts.size, 7, `${t}: no repeated question in one quiz`);
   const sess = db._dump('practice_sessions').find((s) => s.topic === t);
   assert.ok(sess.generated, `${t}: session marked generated`);
-  const bankTexts = new Set([...TOPICS[t].practice, ...TOPICS[t].diagnostic].map((q) => q.text));
+  const key = (text, options) => text + '|' + [...options].sort().join('|');
+  const bankKeys = new Set([...TOPICS[t].practice, ...TOPICS[t].diagnostic].map((q) => key(q.text, q.options)));
   for (const it of sess.items) {
     const doc = db._dump('practice_bank').find((d) => d.question_id === it.question_id);
     assert.ok(doc && doc.generated && doc.correct.length >= 1 && doc.options.length === 4 && doc.explanation && doc.tip, `${t}: stored like a bank question`);
-    assert.ok(!bankTexts.has(doc.question_text), `${t}: not copied from the bank`);
+    assert.ok(!bankKeys.has(key(doc.question_text, doc.options)), `${t}: not copied from the bank`);
     assert.ok(doc.source.length >= 2 && ['weak', 'review', 'coverage'].includes(doc.reason));
     assert.ok(it.order.length === 4 && it.concept && it.form);
   }

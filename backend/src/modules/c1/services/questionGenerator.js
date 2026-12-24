@@ -126,12 +126,17 @@ function formDescribe(rng, lkb, target, level) {
   };
 }
 
+// Groups that can serve as "the other three" in a "which is NOT" question: at least 3 members whose names are not
+// written in the question itself.
+const oddMates = (lkb, key) => members(lkb, key).filter((m) => !mentions(`Which of these is NOT ${lkb.categories[key].article} ${lkb.categories[key].label}?`, m.name));
+const oddKeys = (lkb, target) => Object.keys(lkb.categories).filter((k) => k !== target.category && !lkb.categories[k].noOdd && oddMates(lkb, k).length >= 3);
+
 function formOddOneOut(rng, lkb, target, level) {
   // Which one is NOT <a category member>? The odd one is `target`; the other three belong to one other category.
-  const eligible = Object.keys(lkb.categories).filter((k) => k !== target.category && members(lkb, k).length >= 3 && !lkb.categories[k].noOdd);
+  const eligible = oddKeys(lkb, target);
   const hard = target.confusedWith.find((k) => eligible.includes(k));
   const key = level === 'Hard' && hard ? hard : pick(rng, eligible);
-  const mates = byLength(rng, target, members(lkb, key)).slice(0, 3);
+  const mates = byLength(rng, target, oddMates(lkb, key)).slice(0, 3);
   const options = shuffle(rng, [target, ...mates]);
   const c = lkb.categories[key];
   return {
@@ -142,10 +147,16 @@ function formOddOneOut(rng, lkb, target, level) {
   };
 }
 
+// Members of the target's group that may appear as options: not written in the question itself.
+const selectAllPool = (lkb, target) => {
+  const stem = `Which of these are ${cat(lkb, target).plural}? Select all that apply.`;
+  return members(lkb, target.category).filter((m) => !mentions(stem, m.name));
+};
+
 function formSelectAll(rng, lkb, target, level) {
   // Which of these are <category members>? (select all that apply). Two or three right, the rest from look-alikes.
-  const mates = shuffle(rng, members(lkb, target.category).filter((c) => c.id !== target.id));
-  const nRight = level === 'Hard' ? 3 : 2;
+  const mates = shuffle(rng, selectAllPool(lkb, target).filter((c) => c.id !== target.id));
+  const nRight = Math.min(level === 'Hard' ? 3 : 2, mates.length + 1);
   const right = [target, ...mates.slice(0, nRight - 1)];
   const wrongPool = distractConcepts(rng, lkb, target, level === 'Easy' ? 'Easy' : 'Hard', 60, right.map((r) => r.id)).filter((d) => d.category !== target.category);
   const wrong = wrongPool.slice(0, 4 - right.length);
@@ -159,9 +170,6 @@ function formSelectAll(rng, lkb, target, level) {
   };
 }
 
-// "A", "A and B", "A, B and C"
-const joinNames = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
-
 const BUILD = { classify: formClassify, describe: formDescribe, odd_one_out: formOddOneOut, select_all: formSelectAll };
 
 // Which forms can be built for this concept in this knowledge base?
@@ -170,10 +178,10 @@ export function formsFor(lkb, c) {
   const out = [];
   if (lkb.classifyStem && keys.length >= 4) out.push('classify');
   if (c.desc) out.push('describe');
-  if (keys.some((k) => k !== c.category && members(lkb, k).length >= 3 && !lkb.categories[k].noOdd)) out.push('odd_one_out');
+  if (oddKeys(lkb, c).length) out.push('odd_one_out');
   const own = members(lkb, c.category).length;
   const others = lkb.concepts.length - own;
-  if (own >= 3 && others >= 2) out.push('select_all');
+  if (own >= 3 && others >= 2 && selectAllPool(lkb, c).some((m) => m.id === c.id) && selectAllPool(lkb, c).length >= 2) out.push('select_all');
   return out;
 }
 

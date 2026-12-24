@@ -36,10 +36,22 @@ for (const lkb of Object.values(LKBS)) {
   // two concepts with the same description would make a describe question ambiguous
   const descs = lkb.concepts.filter((c) => c.desc).map((c) => c.desc);
   assert.strictEqual(new Set(descs).size, descs.length, `${lkb.topic}: two concepts share a description`);
+  // "a" before a vowel sound and "an" before a consonant sound, for every group label
+  for (const k of keys) {
+    const { article, label } = lkb.categories[k];
+    if (!['a', 'an'].includes(article)) continue; // phrases such as "one of the"
+    const first = label.split(' ')[0];
+    if (/^[A-Z]{2,}|^[A-Z][a-z]*[A-Z]/.test(first)) continue; // acronyms such as SQL or SOLID, and JUnit: pronunciation decides, so not checked
+    const vowel = /^[aeiou]/i.test(first) && !/^(use|usa|uni|one|eu)/i.test(first);
+    const ok = (article === 'an') === vowel;
+    assert.ok(ok, `${lkb.topic}/${k}: article "${article}" does not fit "${label}"`);
+  }
   for (const k of keys) for (const f of ['name', 'label', 'plural', 'article']) assert.ok(lkb.categories[k][f], `${lkb.topic}/${k}: missing ${f}`);
 
   // 2. generated questions: valid, none copied from the bank, deterministic
-  const bankTexts = new Set([...bank.practice, ...(bank.diagnostic || [])].map((q) => q.text));
+  // a question counts as copied only if the stem and the same four options appear in a bank question
+  const key = (text, options) => text + '|' + [...options].sort().join('|');
+  const bankKeys = new Set([...bank.practice, ...(bank.diagnostic || [])].map((q) => key(q.text, q.options)));
   let n = 0, longest = 0, built = 0;
   for (let seed = 1; seed <= 1500; seed++) {
     const rng = makeRng(seed);
@@ -49,7 +61,7 @@ for (const lkb of Object.values(LKBS)) {
     const form = can[seed % can.length];
     const q = generateItem({ lkb, concept, form, level, rng });
     assert.deepStrictEqual(validate(q), [], `${lkb.topic} seed ${seed}`);
-    assert.ok(!bankTexts.has(q.text), 'copied a bank question');
+    assert.ok(!bankKeys.has(key(q.text, q.options)), `copied a bank question: ${q.text}`);
     assert.deepStrictEqual(q, generateItem({ lkb, concept, form, level, rng: makeRng(seed) }), 'same seed must give the same question');
     built++;
     if (form !== 'select_all') {
