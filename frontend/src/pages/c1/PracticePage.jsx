@@ -352,6 +352,12 @@ export default function PracticePage() {
             <p>{feedback.explanation}</p>
             <div className="fb-label">How to tackle this type of question</div>
             <p className="fb-tip">{feedback.tip}</p>
+            {feedback.generated && (
+              <p className="fb-away">
+                Made for you from the lecture notes ({(feedback.source || []).filter((x) => !x.startsWith('bank')).join(', ')}).
+                {feedback.reason ? ` ${feedback.reason}` : ''}
+              </p>
+            )}
             {feedback.tabLeaves > 0 && (
               <p className="fb-away">
                 You left this tab {feedback.tabLeaves === 1 ? 'once' : `${feedback.tabLeaves} times`} during this question, so this answer counts a little less toward your confidence score.
